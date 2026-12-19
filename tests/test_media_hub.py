@@ -19,9 +19,6 @@ from moon_gift.errors import MediaError, PluginError
 from moon_gift.plugin_market import MAX_PLUGIN_BYTES, PluginMarket
 from moon_gift.soundboard import SoundEntry
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
-
 def _settings_path(tmp_path, **extra):
     path = tmp_path / "settings.json"
     data = {
@@ -36,7 +33,6 @@ def _settings_path(tmp_path, **extra):
         "music_media_dir": str(tmp_path / "music"),
         "plugins_dir": str(tmp_path / "plugins"),
         "plugin_state_pathfile": str(tmp_path / "plugins.json"),
-        "plugin_hub_dir": str(PROJECT_ROOT / "plugin_hub_site"),
         "plugin_hub_url": "http://127.0.0.1:8000/hub",
         "rate_limit_per_second": 1000,
         "rcon": {"host": "127.0.0.1", "port": 25575, "password": "x", "timeout": 1},
@@ -306,26 +302,28 @@ def test_audio_endpoint_accepts_token_query(service, monkeypatch):
 
 
 # --- website statis Plugin Hub lokal -----------------------------------------
-def test_hub_site_routes(client):
+def test_hub_placeholder_and_removed_site(client):
     redirect = client.get("/hub", follow_redirects=False)
     assert redirect.status_code == 307
     assert redirect.headers["location"] == "/hub/"
     index = client.get("/hub/")
     assert index.status_code == 200
     assert "text/html" in index.headers["content-type"]
-    assert "Moon Gift Plugin Hub" in index.text
-    catalog = client.get("/hub/catalog.json")
-    assert catalog.status_code == 200
-    items = catalog.json()["items"]
-    assert {item["id"] for item in items} >= {"gift_announcer", "welcome_chat", "heart_sound"}
-    for item in items:
-        plugin = client.get(f"/hub/{item['file']}")
-        assert plugin.status_code == 200
-        assert "NAME" in plugin.text
-    assert client.get("/hub/plugins/tidak_ada.py").status_code == 404
+    assert "websitenya belum gw buat" in index.text
+    # Website statis lama sudah dihapus: tidak ada katalog/file plugin lagi.
+    assert client.get("/hub/catalog.json").status_code == 404
+    assert client.get("/hub/plugins/demo.py").status_code == 404
     traversal = client.get("/hub/%2e%2e/%2e%2e/README.md")
     assert traversal.status_code == 404
-    assert "Moon Gift" not in traversal.text or traversal.status_code == 404
+    assert "root =" not in traversal.text
+
+
+def test_obsolete_plugin_hub_dir_setting_is_ignored(tmp_path):
+    service = GiftService(
+        _settings_path(tmp_path, plugin_hub_dir="plugin_hub_site"), dry_run=True
+    )
+    assert not hasattr(service.settings, "plugin_hub_dir")
+    assert service.settings.plugin_hub_url == "http://127.0.0.1:8000/hub"
 
 
 def test_plugin_hub_api_and_install_real_http(service, client, tmp_path, monkeypatch):

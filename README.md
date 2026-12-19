@@ -20,7 +20,7 @@ Fitur utama:
 - **Live chat** TikTok (buffer memori, opsional diteruskan ke `say` Minecraft).
 - **Music changer** dengan CRUD trek di `data/music.json`: pengguna bisa menambah lagu sendiri berupa sound vanilla/resource pack custom (`namespace:sound`, diputar via RCON) **atau mengunggah file audio sendiri** (mis. `lagu.mp3`, disimpan di `data/music/` dan diputar di browser/Web UI).
 - **Soundboard** (efek suara manual atau pemicu gift): sound Minecraft via RCON, atau file audio unggahan sendiri (mis. `soundboard.mp3`) yang diputar di browser.
-- **Plugin Hub** (hook `on_load`/`on_gift`/`on_chat`/`on_unload`) + **Plugin Maker**: katalog & file plugin diambil dari **website statis lokal** yang dilayani Moon Gift di `/hub/` (folder `plugin_hub_site/`), lalu diunduh ke folder `plugins/`.
+- **Plugin Hub** (hook `on_load`/`on_gift`/`on_chat`/`on_unload`) + **Plugin Maker**: katalog & file plugin diambil dari URL Plugin Hub (`plugin_hub_url`), lalu diunduh ke folder `plugins/`. Website Plugin Hub belum dibuat; halaman `/hub/` hanya berisi tulisan "websitenya belum gw buat".
 
 ---
 
@@ -65,7 +65,6 @@ Contoh `data/settings.json`:
   "music_media_dir": "data/music",
   "plugins_dir": "plugins",
   "plugin_state_pathfile": "data/plugins.json",
-  "plugin_hub_dir": "plugin_hub_site",
   "plugin_hub_url": "http://127.0.0.1:8000/hub",
   "rcon": {"host": "127.0.0.1", "port": 25575, "password": "123", "timeout": 5},
   "server": {"web_host": "127.0.0.1", "web_port": 8000}
@@ -205,7 +204,7 @@ Endpoint utama:
 | POST | `/api/plugin-hub/{id}/install` | `{ "overwrite": false }` unduh & pasang plugin dari website hub |
 | GET/POST | `/api/plugins` | List / buat plugin baru (Plugin Maker) |
 | POST | `/api/plugins/{id}/enable|disable|reload` | Kontrol plugin |
-| GET | `/hub`, `/hub/`, `/hub/{asset}` | Website statis Plugin Hub lokal (folder `plugin_hub_site/`) |
+| GET | `/hub`, `/hub/` | Halaman placeholder Plugin Hub ("websitenya belum gw buat") |
 
 **Mematikan program:**
 
@@ -218,24 +217,14 @@ Endpoint utama:
 
 Bind default hanya `127.0.0.1`. Override dengan `MOON_GIFT_HOST` / `MOON_GIFT_PORT` bila perlu.
 
-### Website statis Plugin Hub (localhost)
+### Website Plugin Hub (belum dibuat)
 
-Folder `plugin_hub_site/` adalah website statis lokal yang dilayani API di `http://127.0.0.1:8000/hub/`:
+Website statis Plugin Hub lama (`plugin_hub_site/`) sudah dihapus. Membuka `http://127.0.0.1:8000/hub/` hanya menampilkan halaman placeholder bertuliskan **"websitenya belum gw buat"**; `/hub/...` lainnya mengembalikan 404.
 
-```text
-plugin_hub_site/
-  index.html            halaman katalog + link unduh
-  style.css
-  catalog.json          daftar plugin (id, name, version, description, hooks, file)
-  plugins/<id>.py       file plugin Python
-```
-
-Buka `http://127.0.0.1:8000/hub/` di browser untuk melihat katalog, atau biarkan program mengambilnya:
-
-- `GET /api/plugin-hub` membaca `{plugin_hub_url}/catalog.json`, menandai plugin yang sudah terpasang, dan mengembalikan `download_url` tiap plugin.
-- `POST /api/plugin-hub/{id}/install` (atau `giftctl plugins hub install <id>`) mengunduh file plugin dari URL di bawah `plugin_hub_url`, memvalidasi path tetap di bawah website hub, ukuran maksimal 256 KB, harus `.py` dan bisa di-compile, lalu menulis atomic ke `plugins/<id>.py` dan memuatnya ke Plugin Hub.
-- Ubah alamat website lewat setting `plugin_hub_url` (mis. jika port API berbeda) dan folder website lewat `plugin_hub_dir`. Untuk mengganti isi katalog cukup edit `catalog.json` dan tambah file di `plugins/`; tidak perlu restart.
-- Saat token API aktif, endpoint `/api/plugin-hub*` butuh token seperti endpoint `/api/*` lainnya; halaman `/hub/` tetap statis publik di localhost.
+- `GET /api/plugin-hub` membaca `{plugin_hub_url}/catalog.json`, menandai plugin yang sudah terpasang, dan mengembalikan `download_url` tiap plugin. Selama website belum dibuat, endpoint ini wajar mengembalikan error karena katalog belum tersedia.
+- `POST /api/plugin-hub/{id}/install` (atau `giftctl plugins hub install <id>`) mengunduh file plugin dari URL di bawah `plugin_hub_url`, memvalidasi path tetap di bawah base URL hub, ukuran maksimal 256 KB, harus `.py` dan bisa di-compile, lalu menulis atomic ke `plugins/<id>.py` dan memuatnya ke Plugin Hub.
+- Saat nanti website sudah dibuat, arahkan setting `plugin_hub_url` ke URL website tersebut (format katalog: `{"items": [{"id", "name", "version", "description", "hooks", "file"}]}`).
+- Saat token API aktif, endpoint `/api/plugin-hub*` butuh token seperti endpoint `/api/*` lainnya; halaman `/hub/` tetap publik di localhost.
 
 ### Desktop
 
@@ -269,7 +258,7 @@ sudo cp packaging/moon-gift.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now moon-gift
 ```
 
-Backup berkala: `data/settings.json`, `data/rules.json`, `data/gift_id.json`, `data/soundboard.json`, `data/music.json`, folder media `data/music/` & `data/soundboard/`, `plugins/`, dan `plugin_hub_site/`. Lokasi default log: `data/logs/`.
+Backup berkala: `data/settings.json`, `data/rules.json`, `data/gift_id.json`, `data/soundboard.json`, `data/music.json`, folder media `data/music/` & `data/soundboard/`, dan `plugins/`. Lokasi default log: `data/logs/`.
 
 ---
 
@@ -280,7 +269,7 @@ Backup berkala: `data/settings.json`, `data/rules.json`, `data/gift_id.json`, `d
 .venv/bin/python -m ruff check src tests
 ```
 
-Test mencakup: validasi config, whitelist command adversarial, rule engine (match, cooldown, multiplier, rate limit), katalog gift, RCON retry/dry-run, engine pipeline, API (auth, masking password, CRUD, simulate), upload file audio music/soundboard (multipart, stream audio, cleanup file, token query), website Plugin Hub lokal (`/hub/`, fetch katalog & unduh plugin via HTTP lokal, validasi path traversal/ukuran/syntax), dan CLI.
+Test mencakup: validasi config, whitelist command adversarial, rule engine (match, cooldown, multiplier, rate limit), katalog gift, RCON retry/dry-run, engine pipeline, API (auth, masking password, CRUD, simulate), upload file audio music/soundboard (multipart, stream audio, cleanup file, token query), placeholder `/hub/` ("websitenya belum gw buat") serta fetch katalog & unduh plugin via HTTP lokal (validasi path traversal/ukuran/syntax), dan CLI.
 
 ---
 

@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from moon_gift.errors import ConfigError
 from moon_gift.storage import atomic_write_json, read_json
@@ -84,10 +84,18 @@ class Settings(BaseModel):
     music_media_dir: str = "data/music"
     plugins_dir: str = "plugins"
     plugin_state_pathfile: str = "data/plugins.json"
-    plugin_hub_dir: str = "plugin_hub_site"
     plugin_hub_url: str = "http://127.0.0.1:8000/hub"
     rcon: RconConfig = Field(default_factory=RconConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_obsolete_fields(cls, data):
+        # plugin_hub_dir sudah dihapus bersama website statis lama; abaikan
+        # diam-diam agar settings.json lama tetap bisa dibaca.
+        if isinstance(data, dict):
+            return {key: value for key, value in data.items() if key != "plugin_hub_dir"}
+        return data
 
     @field_validator("tiktok_username")
     @classmethod

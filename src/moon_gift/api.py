@@ -499,26 +499,21 @@ def create_app(service: GiftService) -> FastAPI:
         finally:
             unsubscribe()
 
-    # --- Website statis Plugin Hub (localhost) ------------------------------
+    # --- Halaman Plugin Hub (placeholder) ----------------------------------
     @app.get("/hub")
     async def hub_redirect():
         return RedirectResponse(url="/hub/", status_code=307)
 
-    @app.get("/hub/")
-    @app.get("/hub/{asset_path:path}")
-    async def hub_site(asset_path: str = ""):
-        """Sajikan website statis Plugin Hub dari folder ``plugin_hub_site``."""
-        root = service.plugin_hub_site_dir().resolve()
-        rel = asset_path or "index.html"
-        if rel.endswith("/"): rel += "index.html"
-        target = (root / rel).resolve()
-        try:
-            target.relative_to(root)
-        except ValueError:
-            raise HTTPException(status_code=404, detail="Not found")
-        if target.is_dir(): target = target / "index.html"
-        if not target.is_file(): raise HTTPException(status_code=404, detail="Not found")
-        return FileResponse(target)
+    @app.get("/hub/", response_class=HTMLResponse)
+    async def hub_placeholder():
+        """Website Plugin Hub belum dibuat; tampilkan halaman placeholder."""
+        return HTMLResponse(
+            '<!doctype html><html lang="id"><head><meta charset="utf-8">'
+            "<title>Moon Gift Plugin Hub</title></head>"
+            '<body style="font-family:system-ui,sans-serif;display:grid;'
+            'place-items:center;min-height:100vh;margin:0;background:#0f1117;color:#e6e6e6">'
+            "<p>websitenya belum gw buat</p></body></html>"
+        )
 
     # --- File Web UI -------------------------------------------------------
     if WEB_DIR.exists(): app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")

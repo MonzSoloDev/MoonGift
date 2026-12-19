@@ -480,9 +480,6 @@ class GiftService:
             info = self.plugins.load(plugin_id)
         return {**info, "source": downloaded.get("download_url"), "path": downloaded["path"]}
 
-    def plugin_hub_site_dir(self) -> Path:
-        return resolve_path(self.settings.plugin_hub_dir)
-
     def doctor(self) -> dict:
         """Pemeriksaan kesehatan: config, katalog, RCON, rule, engine, plugin."""
         return {

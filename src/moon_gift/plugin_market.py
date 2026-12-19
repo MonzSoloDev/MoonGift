@@ -1,17 +1,12 @@
-"""Klien Plugin Hub: ambil katalog & unduh plugin dari website statis lokal.
+"""Klien Plugin Hub: ambil katalog & unduh plugin dari website Plugin Hub.
 
-Website statis Plugin Hub dilayani di localhost oleh API Moon Gift pada
-``/hub/`` (folder ``plugin_hub_site/``). Struktur website:
-
-    plugin_hub_site/
-      index.html
-      catalog.json        daftar plugin (id, name, version, description, file)
-      plugins/<id>.py     file plugin Python
-
-Kelas ``PluginMarket`` mengambil ``catalog.json`` lalu mengunduh file plugin
-yang dipilih ke folder ``plugins/``. URL unduhan dibatasi tetap di bawah base
-URL hub (tidak boleh ``..`` atau host lain), ukuran dibatasi, dan isi file
-diperiksa bisa di-compile sebelum ditulis.
+Website Plugin Hub belum dibuat; halaman ``/hub/`` milik API hanya berisi
+placeholder. Kelas ``PluginMarket`` membaca ``catalog.json`` dari base URL
+``plugin_hub_url`` (bisa diarahkan ke website mana pun yang menyediakan
+katalog dengan format ``{"items": [{"id", "name", "file", ...}]}``), lalu
+mengunduh file plugin ke folder ``plugins/``. URL unduhan dibatasi tetap di
+bawah base URL hub (tidak boleh ``..`` atau host lain), ukuran dibatasi, dan
+isi file diperiksa bisa di-compile sebelum ditulis.
 """
 
 from __future__ import annotations
