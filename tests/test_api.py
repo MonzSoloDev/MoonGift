@@ -150,3 +150,14 @@ def test_shutdown_fallback_signal_without_hook(service, monkeypatch):
     assert res.status_code == 200
     assert res.json() == {"status": "shutting_down"}
     assert fired.wait(1.5)
+
+
+def test_web_ui_assets_match_index(client):
+    index = client.get("/")
+    assert index.status_code == 200
+    assert "/static/styles.css" in index.text
+    assert "/static/logic.js" in index.text
+    assert client.get("/static/styles.css").status_code == 200
+    js = client.get("/static/logic.js")
+    assert js.status_code == 200
+    assert "btn-site-prompt-save" in js.text
