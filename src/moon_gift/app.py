@@ -29,7 +29,6 @@ from moon_gift.plugin_market import PluginMarket
 from moon_gift.rcon_client import RconClient
 from moon_gift.rules import RuleEngine, RuleStore, TokenBucket
 from moon_gift.soundboard import SoundboardStore, SoundEntry, file_play_event, play_entry
-from moon_gift.website import WebsiteStore
 
 
 class GiftService:
@@ -85,7 +84,6 @@ class GiftService:
         self.plugin_market = PluginMarket(
             self.settings.plugin_hub_url, resolve_path(self.settings.plugins_dir)
         )
-        self.website = WebsiteStore(resolve_path(self.settings.website_dir))
         self.engine = Engine(
             self.settings,
             self.rules,

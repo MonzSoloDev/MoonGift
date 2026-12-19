@@ -38,7 +38,6 @@ from moon_gift.errors import MoonGiftError, NotFoundError, RuleError
 from moon_gift.media import audio_media_type
 from moon_gift.models import Rule
 from moon_gift.soundboard import SoundEntry
-from moon_gift.website import PLACEHOLDER_HTML
 
 WEB_DIR = Path(__file__).parent / "web"
 
