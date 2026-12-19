@@ -1,0 +1,263 @@
+<!doctype html>
+<!--
+  Halaman Web UI Moon Gift.
+  Struktur: sidebar (menu + status koneksi) dan area konten `main`.
+  Setiap tab adalah <section id="tab-...">; JS (app.js) yang menampilkan/menyembunyikannya.
+  Placeholder __GIFT_TOKEN_VALUE__ diisi otomatis oleh server API (index) bila token aktif.
+-->
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Moon Gift</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div id="moon" class="moon new" aria-hidden="true"></div>
+      <div><strong>Moon Gift</strong><span>TikTok → Minecraft</span></div>
+    </div>
+    <nav id="tabs" aria-label="Menu utama"></nav>
+    <div id="conn" class="conn" role="status"><i></i><span>Menyambungkan ulang…</span></div>
+  </aside>
+
+  <main>
+    <header class="page-head"><h1 id="page-title"></h1><p id="page-sub"></p></header>
+    <div id="audio-bar" class="row" hidden>
+      <span id="audio-label" class="pill live">Memutar audio</span>
+      <button id="btn-audio-stop" class="small danger" type="button">Stop audio</button>
+    </div>
+
+    <section id="tab-dashboard" class="tab active">
+      <div class="stats">
+        <article class="stat"><span class="stat-label">Engine</span><span id="engine-status" class="pill">—</span><span id="engine-user" class="muted"></span></article>
+        <article class="stat"><span class="stat-label">RCON</span><span id="rcon-info" class="stat-value sm">—</span><span id="rcon-mode" class="pill">—</span></article>
+        <article class="stat"><span class="stat-label">Gift diterima</span><span id="c-gifts" class="stat-value">0</span></article>
+        <article class="stat"><span class="stat-label">Command terkirim</span><span id="c-sent" class="stat-value ok">0</span></article>
+        <article class="stat"><span class="stat-label">Command gagal</span><span id="c-failed" class="stat-value">0</span></article>
+        <article class="stat"><span class="stat-label">Command di-drop</span><span id="c-dropped" class="stat-value">0</span></article>
+      </div>
+      <div class="panel">
+        <h2>Kontrol engine</h2>
+        <div class="row">
+          <input id="username-input" placeholder="Username TikTok, mis. namaakun" aria-label="Username TikTok" />
+          <button id="btn-start" class="primary">Mulai</button>
+          <button id="btn-stop" class="danger">Hentikan</button>
+          <button id="btn-refresh-status" class="ghost">Muat ulang</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Aktivitas terbaru</h2>
+        <ul id="recent" class="feed"></ul>
+      </div>
+    </section>
+
+    <section id="tab-rules" class="tab">
+      <form id="rule-form" class="panel">
+        <h2>Rule baru</h2>
+        <div class="form-grid">
+          <label class="span2">Gift
+            <input id="rule-gift-name" list="gift-options" placeholder="Pilih dari katalog atau ketik nama gift" />
+            <datalist id="gift-options"></datalist>
+          </label>
+          <label class="span2">Command Minecraft
+            <input id="rule-command" class="mono" required placeholder="give {player} apple {amount}" />
+          </label>
+          <label>Multiplier <input id="rule-multiplier" type="number" min="1" value="1" /></label>
+          <label>Cooldown (detik) <input id="rule-cooldown" type="number" min="0" value="0" /></label>
+          <label>Jumlah minimum <input id="rule-minqty" type="number" min="1" value="1" /></label>
+        </div>
+        <div id="chips" class="chips"><span class="muted">Variabel:</span></div>
+        <div id="rule-preview" class="preview"></div>
+        <button id="btn-add-rule" class="primary" type="submit">Tambah rule</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gift</th><th>Command</th><th class="num">Mult</th><th class="num">Cooldown</th><th>Status</th><th class="right">Aksi</th></tr></thead>
+          <tbody id="rules-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-gifts" class="tab">
+      <div class="row">
+        <input id="gift-search" placeholder="Cari nama gift…" aria-label="Cari gift" />
+        <button id="btn-gift-search" class="primary">Cari</button>
+        <button id="btn-gift-refresh" class="ghost">Perbarui dari TikTok</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th class="num">ID</th><th class="num">Diamond</th><th class="right">Aksi</th></tr></thead>
+          <tbody id="gifts-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-simulator" class="tab">
+      <form id="sim-form" class="panel">
+        <h2>Kirim gift uji</h2>
+        <div class="form-grid">
+          <label class="span2">Nama gift <input id="sim-gift" required list="gift-options" placeholder="mis. Heart Me" /></label>
+          <label>Jumlah <input id="sim-count" type="number" min="1" value="1" /></label>
+          <label>Username pengirim <input id="sim-user" value="simulator" /></label>
+          <label>Diamond (opsional) <input id="sim-diamond" type="number" min="0" /></label>
+        </div>
+        <button id="btn-simulate" class="primary" type="submit">Jalankan simulasi</button>
+      </form>
+      <pre id="sim-result" class="out">Hasil simulasi akan muncul di sini.</pre>
+    </section>
+
+    <section id="tab-livechat" class="tab">
+      <form id="chat-form" class="panel">
+        <h2>Live chat TikTok</h2>
+        <div class="row">
+          <input id="chat-user" value="viewer" placeholder="Username" aria-label="Username chat" />
+          <input id="chat-message" placeholder="Tulis pesan uji…" aria-label="Pesan chat" required />
+          <button class="primary" type="submit">Kirim uji</button>
+          <button id="btn-chat-clear" class="ghost" type="button">Kosongkan</button>
+        </div>
+        <p class="muted">Chat asli dari TikTok Live otomatis masuk ke sini. Aktifkan penerusan ke Minecraft lewat settings <code>livechat_to_minecraft</code>.</p>
+      </form>
+      <div class="panel flush"><ul id="chat-output" class="feed tall"></ul></div>
+    </section>
+
+    <section id="tab-music" class="tab">
+      <form id="music-form" class="panel">
+        <h2>Tambah / ubah lagu</h2>
+        <div class="form-grid">
+          <label>Nama lagu <input id="music-label" required placeholder="mis. Lagu Favorit" /></label>
+          <label>Sound ID (atau isi file di bawah) <input id="music-sound" class="mono" placeholder="mis. music.game atau mypack:lagu_saya" /></label>
+          <label>Id trek (opsional) <input id="music-id" class="mono" placeholder="otomatis dari nama" /></label>
+          <label class="span2">Keterangan <input id="music-desc" placeholder="Catatan singkat trek" /></label>
+          <label class="span2">Unggah file audio (mp3/wav/ogg/m4a/flac, maks 25 MB) <input id="music-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.webm" /></label>
+        </div>
+        <div class="row">
+          <button id="btn-music-save" class="primary" type="submit">Tambah trek</button>
+          <button id="btn-music-cancel" class="ghost" type="button" hidden>Batal ubah</button>
+          <button id="btn-music-reset" class="ghost" type="button">Reset ke bawaan</button>
+        </div>
+        <p class="muted">Lagu sendiri bisa dipakai lewat sound resource pack custom (<code>mypack:lagu_saya</code>), atau unggah file audio (mis. <code>lagu.mp3</code>) yang diputar di browser ini.</p>
+      </form>
+      <div class="row">
+        <span id="music-current" class="pill">Belum ada musik</span>
+        <button id="btn-music-stop" class="danger">Hentikan musik</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>ID</th><th>Sound</th><th>Keterangan</th><th>Status</th><th class="right">Aksi</th></tr></thead>
+          <tbody id="music-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-soundboard" class="tab">
+      <form id="sound-form" class="panel">
+        <h2>Tambah soundboard</h2>
+        <div class="form-grid">
+          <label>Nama <input id="sound-name" required placeholder="mis. Jumpscare" /></label>
+          <label class="span2">Sound ID (atau isi file di bawah) <input id="sound-id" class="mono" placeholder="entity.ender_dragon.growl" /></label>
+          <label>Volume <input id="sound-volume" type="number" min="0" max="2" step="0.1" value="1" /></label>
+          <label>Pitch <input id="sound-pitch" type="number" min="0.5" max="2" step="0.1" value="1" /></label>
+          <label>Gift pemicu (opsional) <input id="sound-gift" list="gift-options" placeholder="mis. Heart Me" /></label>
+          <label class="span2">Unggah file audio (mis. <code>soundboard.mp3</code>, maks 25 MB) <input id="sound-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.webm" /></label>
+        </div>
+        <button class="primary" type="submit">Tambah</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>Sound</th><th class="num">Vol</th><th class="num">Pitch</th><th>Gift</th><th>Status</th><th class="right">Aksi</th></tr></thead>
+          <tbody id="soundboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-plugins" class="tab">
+      <div class="panel">
+        <h2>Website Plugin Hub <span id="hub-url" class="muted mono"></span></h2>
+        <div class="row">
+          <button id="btn-hub-refresh" class="ghost" type="button">Muat ulang katalog</button>
+          <span class="muted">Program mengambil katalog &amp; mengunduh plugin dari website statis lokal (<code>/hub/</code>).</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama</th><th>ID</th><th class="num">Versi</th><th>Hook</th><th>Status</th><th class="right">Aksi</th></tr></thead>
+            <tbody id="hub-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <form id="plugin-form" class="panel">
+        <h2>Plugin Maker</h2>
+        <div class="form-grid">
+          <label>Nama plugin <input id="plugin-name" required placeholder="mis. Gift Announcer" /></label>
+          <label class="span2">Deskripsi <input id="plugin-desc" placeholder="Penjelasan singkat plugin" /></label>
+        </div>
+        <button class="primary" type="submit">Buat plugin</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>ID</th><th>Versi</th><th>Hook</th><th>Status</th><th class="right">Aksi</th></tr></thead>
+          <tbody id="plugins-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="tab">
+      <div class="row">
+        <select id="log-filter" aria-label="Filter event"></select>
+        <button id="btn-log-refresh" class="ghost">Muat ulang</button>
+        <span id="log-count" class="muted grow-end"></span>
+      </div>
+      <div class="panel flush"><ul id="log-output" class="feed tall"></ul></div>
+    </section>
+
+    <section id="tab-settings" class="tab">
+      <form id="settings-form">
+        <div class="panel"><h2>Akun &amp; pemain</h2>
+          <div class="form-grid">
+            <label>Username TikTok <input id="set-username" /></label>
+            <label>Target player <input id="set-player" /></label>
+            <label>Batas kirim per detik <input id="set-rate" type="number" step="0.5" min="0" /></label>
+          </div>
+        </div>
+        <div class="panel"><h2>RCON</h2>
+          <div class="form-grid">
+            <label>Host <input id="set-rcon-host" /></label>
+            <label>Port <input id="set-rcon-port" type="number" /></label>
+            <label>Timeout (detik) <input id="set-rcon-timeout" type="number" step="0.5" /></label>
+            <label>Password <input id="set-rcon-pass" type="password" autocomplete="new-password" placeholder="Kosongkan agar tidak berubah" /></label>
+          </div>
+        </div>
+        <div class="panel"><h2>Web server</h2>
+          <div class="form-grid">
+            <label>Host <input id="set-web-host" /></label>
+            <label>Port <input id="set-web-port" type="number" /></label>
+          </div>
+          <p class="muted">Perubahan host dan port web berlaku setelah aplikasi dijalankan ulang.</p>
+        </div>
+        <button class="primary" type="submit">Simpan pengaturan</button>
+      </form>
+      <pre id="settings-result" class="out" hidden></pre>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <div id="confirm" class="scrim" hidden>
+    <div class="dialog" role="alertdialog" aria-labelledby="dlg-title">
+      <h2 id="dlg-title">Hapus rule ini?</h2>
+      <p id="confirm-text"></p>
+      <div class="row end">
+        <button id="confirm-cancel" class="ghost">Batal</button>
+        <button id="confirm-ok" class="danger solid">Hapus rule</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>window.__MOON_GIFT_TOKEN__ = "__GIFT_TOKEN_VALUE__";</script>
+<script src="/static/app.js"></script>
+</body>
+</html>

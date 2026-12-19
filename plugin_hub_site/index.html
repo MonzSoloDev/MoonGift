@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Moon Gift Plugin Hub</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <span class="badge">Website statis lokal</span>
+      <h1>Moon Gift Plugin Hub</h1>
+      <p>Katalog plugin untuk Moon Gift. Program mengambil <code>catalog.json</code> lalu mengunduh file plugin dari folder <code>plugins/</code> di website ini.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="panel">
+      <h2>Daftar plugin</h2>
+      <p class="muted">Endpoint katalog: <a href="catalog.json"><code>catalog.json</code></a></p>
+      <div id="list" class="grid"><p class="muted">Memuat katalog…</p></div>
+    </section>
+    <section class="panel">
+      <h2>Cara memasang lewat program</h2>
+      <pre><code>giftctl plugins hub list
+giftctl plugins hub install gift_announcer</code></pre>
+      <p class="muted">Atau lewat Web UI Moon Gift → tab <strong>Plugin Hub</strong> → tombol <strong>Unduh</strong>. URL default website ini: <code>http://127.0.0.1:8000/hub</code> (setting <code>plugin_hub_url</code>).</p>
+    </section>
+  </main>
+  <footer class="wrap muted">Moon Gift Plugin Hub — file statis, tanpa server terpisah.</footer>
+  <script>
+    fetch("catalog.json")
+      .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+      .then((data) => {
+        const items = Array.isArray(data) ? data : (data.items || []);
+        const list = document.getElementById("list");
+        if (!items.length) { list.innerHTML = '<p class="muted">Katalog kosong.</p>'; return; }
+        list.innerHTML = items.map((p) => `
+          <article class="card">
+            <div class="card-head"><h3>${escapeHtml(p.name || p.id)}</h3><span class="ver">v${escapeHtml(p.version || "0.0.0")}</span></div>
+            <p class="muted">${escapeHtml(p.description || "")}</p>
+            <div class="meta">
+              <span>ID: <code>${escapeHtml(p.id)}</code></span>
+              <span>File: <code>${escapeHtml(p.file)}</code></span>
+              ${p.author ? `<span>Oleh: ${escapeHtml(p.author)}</span>` : ""}
+            </div>
+            ${Array.isArray(p.hooks) && p.hooks.length ? `<div class="hooks">${p.hooks.map((h) => `<code>${escapeHtml(h)}</code>`).join(" ")}</div>` : ""}
+            <a class="btn" href="${escapeHtml(p.file)}" download>Unduh file plugin</a>
+          </article>`).join("");
+      })
+      .catch((err) => {
+        document.getElementById("list").innerHTML = `<p class="muted">Gagal memuat katalog: ${escapeHtml(err.message)}</p>`;
+      });
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+  </script>
+</body>
+</html>

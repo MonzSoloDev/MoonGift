@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "gift_announcer",
+      "name": "Gift Announcer",
+      "version": "1.0.0",
+      "description": "Umumkan gift yang masuk ke chat Minecraft dengan pesan yang ramah.",
+      "author": "Moon Gift",
+      "hooks": ["on_load", "on_gift", "on_unload"],
+      "file": "plugins/gift_announcer.py"
+    },
+    {
+      "id": "welcome_chat",
+      "name": "Welcome Chat",
+      "version": "1.0.0",
+      "description": "Log pesan live chat penonton dan sapa penonton tertentu.",
+      "author": "Moon Gift",
+      "hooks": ["on_load", "on_chat", "on_unload"],
+      "file": "plugins/welcome_chat.py"
+    },
+    {
+      "id": "heart_sound",
+      "name": "Heart Sound",
+      "version": "1.0.0",
+      "description": "Putar suara lonceng di Minecraft setiap kali gift Heart Me masuk.",
+      "author": "Moon Gift",
+      "hooks": ["on_load", "on_gift", "on_unload"],
+      "file": "plugins/heart_sound.py"
+    }
+  ]
+}
