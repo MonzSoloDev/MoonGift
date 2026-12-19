@@ -29,6 +29,7 @@ from moon_gift.plugin_market import PluginMarket
 from moon_gift.rcon_client import RconClient
 from moon_gift.rules import RuleEngine, RuleStore, TokenBucket
 from moon_gift.soundboard import SoundboardStore, SoundEntry, file_play_event, play_entry
+from moon_gift.website import WebsiteStore
 
 
 class GiftService:
@@ -84,6 +85,7 @@ class GiftService:
         self.plugin_market = PluginMarket(
             self.settings.plugin_hub_url, resolve_path(self.settings.plugins_dir)
         )
+        self.website = WebsiteStore(resolve_path(self.settings.website_dir))
         self.engine = Engine(
             self.settings,
             self.rules,
@@ -204,6 +206,7 @@ class GiftService:
         old_music_paths = (self.settings.music_pathfile, self.settings.music_media_dir)
         old_sound_paths = (self.settings.soundboard_pathfile, self.settings.soundboard_media_dir)
         old_market = (self.settings.plugin_hub_url, self.settings.plugins_dir)
+        old_website_dir = self.settings.website_dir
         settings = self.config.update(patch)
         self.settings = settings
 
@@ -243,6 +246,8 @@ class GiftService:
             self.plugins.load_all()
         if old_market != (settings.plugin_hub_url, settings.plugins_dir):
             self.plugin_market = PluginMarket(settings.plugin_hub_url, resolve_path(settings.plugins_dir))
+        if old_website_dir != settings.website_dir:
+            self.website = WebsiteStore(resolve_path(settings.website_dir))
 
         # RCON cukup diperbarui di tempat agar koneksi lama tetap bisa dipakai.
         self.rcon.host = settings.rcon.host
@@ -479,6 +484,22 @@ class GiftService:
         else:
             info = self.plugins.load(plugin_id)
         return {**info, "source": downloaded.get("download_url"), "path": downloaded["path"]}
+
+    def website_info(self) -> dict:
+        """Status website kustom yang dilayani di ``/hub/``."""
+        return self.website.info()
+
+    def website_export_zip(self) -> bytes:
+        """Buat ZIP website (index.html, style.css, logic.js, prompt.md)."""
+        return self.website.export_zip()
+
+    def website_import_zip(self, source) -> dict:
+        """Ekstrak ZIP website unggahan pengguna ke folder website."""
+        return self.website.import_zip(source)
+
+    def website_file(self, rel_path: str = "") -> Path | None:
+        """Path file website aman untuk disajikan di ``/hub/``."""
+        return self.website.resolve_file(rel_path)
 
     def doctor(self) -> dict:
         """Pemeriksaan kesehatan: config, katalog, RCON, rule, engine, plugin."""

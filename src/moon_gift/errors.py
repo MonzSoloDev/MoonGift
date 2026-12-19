@@ -85,3 +85,9 @@ class MediaError(MoonGiftError):
     """File audio unggahan tidak valid, terlalu besar, atau gagal disimpan."""
 
     code = "media_error"
+
+
+class WebsiteError(MoonGiftError):
+    """File website tidak valid, ZIP rusak, atau gagal mengekstrak website."""
+
+    code = "website_error"

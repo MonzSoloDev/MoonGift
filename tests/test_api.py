@@ -23,6 +23,7 @@ def service(tmp_path):
         "music_pathfile": str(tmp_path / "music.json"),
         "music_media_dir": str(tmp_path / "music"),
         "plugins_dir": str(tmp_path / "plugins"),
+        "website_dir": str(tmp_path / "website"),
         "plugin_state_pathfile": str(tmp_path / "plugins.json"),
         "rate_limit_per_second": 1000,
         "rcon": {"host": "127.0.0.1", "port": 25575, "password": "supersecret", "timeout": 1},

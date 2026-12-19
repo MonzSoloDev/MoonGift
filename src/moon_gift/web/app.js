@@ -132,7 +132,7 @@
     if (id === "livechat") loadLivechat();
     if (id === "music") loadMusic();
     if (id === "soundboard") loadSoundboard();
-    if (id === "plugins") { loadPlugins(); loadHub(); }
+    if (id === "plugins") { loadPlugins(); loadHub(); loadWebsite(); }
     if (id === "logs") refreshLogs();
     if (id === "settings") loadSettings().catch((e) => toast(e.message, "error"));
     window.scrollTo({ top: 0 });
@@ -262,6 +262,41 @@
   }
 
   /* ---------- plugin hub & maker: daftar plugin + buat/aktifkan/reload ---------- */
+  async function downloadBlob(path, filename) {
+    const headers = {};
+    if (TOKEN) headers["X-API-Token"] = TOKEN;
+    const res = await fetch(path, { headers });
+    if (!res.ok) {
+      let msg = res.statusText;
+      try {
+        const data = await res.json();
+        msg = data.error?.message || data.detail?.message || data.detail || msg;
+      } catch {}
+      throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ---------- website tampilan /hub/: status + tombol zip/unzip ---------- */
+  async function loadWebsite() {
+    if (!$("site-status")) return;
+    try {
+      const data = await api("/api/website");
+      if (data.ready) {
+        const shown = data.files.slice(0, 8).map(esc).join(", ") + (data.files.length > 8 ? ", …" : "");
+        $("site-status").innerHTML = `<span class="pill live">aktif</span> ${esc(data.files.length)} file: <span class="mono">${shown}</span>`;
+      } else {
+        $("site-status").innerHTML = `<span class="pill dry_run">placeholder</span> Website kustom belum diunggah — <code>/hub/</code> masih menampilkan "websitenya belum gw buat".`;
+      }
+    } catch (e) {
+      $("site-status").textContent = `Gagal memuat status website: ${e.message}`;
+    }
+  }
+
   async function loadPlugins() {
     try {
       const data = await api("/api/plugins");
@@ -603,6 +638,22 @@
       });
     });
     if ($("btn-hub-refresh")) $("btn-hub-refresh").addEventListener("click", (e) => run(e.currentTarget, loadHub));
+    if ($("btn-site-zip")) $("btn-site-zip").addEventListener("click", (e) => run(e.currentTarget, async () => {
+      await downloadBlob("/api/website/zip", "moon-gift-website.zip");
+      toast("ZIP website diunduh");
+    }));
+    if ($("btn-site-unzip")) $("btn-site-unzip").addEventListener("click", () => $("site-zip-file").click());
+    if ($("site-zip-file")) $("site-zip-file").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      run($("btn-site-unzip"), async () => {
+        const form = new FormData();
+        form.append("file", file);
+        const data = await api("/api/website/unzip", { method: "POST", body: form });
+        toast(`Website di-unzip (${data.files.length} file)`);
+        await loadWebsite();
+      }).finally(() => { e.target.value = ""; });
+    });
     if ($("btn-audio-stop")) $("btn-audio-stop").addEventListener("click", stopAudio);
     $("plugins-body").addEventListener("click", (e) => {
       const en = e.target.closest("[data-plugin-enable]");

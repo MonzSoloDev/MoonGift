@@ -32,6 +32,7 @@ def _settings_path(tmp_path, **extra):
         "music_pathfile": str(tmp_path / "music.json"),
         "music_media_dir": str(tmp_path / "music"),
         "plugins_dir": str(tmp_path / "plugins"),
+        "website_dir": str(tmp_path / "website"),
         "plugin_state_pathfile": str(tmp_path / "plugins.json"),
         "plugin_hub_url": "http://127.0.0.1:8000/hub",
         "rate_limit_per_second": 1000,

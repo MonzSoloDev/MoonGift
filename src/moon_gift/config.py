@@ -85,6 +85,7 @@ class Settings(BaseModel):
     plugins_dir: str = "plugins"
     plugin_state_pathfile: str = "data/plugins.json"
     plugin_hub_url: str = "http://127.0.0.1:8000/hub"
+    website_dir: str = "data/website"
     rcon: RconConfig = Field(default_factory=RconConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)
 

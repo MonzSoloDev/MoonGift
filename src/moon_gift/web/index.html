@@ -82,6 +82,9 @@
         <li><span class="ep m-post">POST</span><code>/api/plugins/{plugin_id}/reload</code></li>
         <li><span class="ep m-get">GET</span><code>/api/plugin-hub</code></li>
         <li><span class="ep m-post">POST</span><code>/api/plugin-hub/{plugin_id}/install</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/website</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/website/zip</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/website/unzip</code></li>
         <li><span class="ep m-get">GET</span><code>/api/logs</code></li>
         <li><span class="ep m-get">GET</span><code>/api/minecraft/players</code></li>
         <li><span class="ep m-ws">WS</span><code>/ws/events</code></li>
@@ -248,6 +251,16 @@
     </section>
 
     <section id="tab-plugins" class="tab">
+      <div class="panel">
+        <h2>Website tampilan <a class="h-link" href="/hub/" target="_blank" rel="noopener">Buka /hub/ ↗</a></h2>
+        <div class="row">
+          <button id="btn-site-zip" class="primary" type="button">Zip Website</button>
+          <button id="btn-site-unzip" class="ghost" type="button">Unzip Website</button>
+          <input id="site-zip-file" type="file" accept=".zip,application/zip" hidden />
+        </div>
+        <p id="site-status" class="muted">Memuat status website…</p>
+        <p class="muted">ZIP berisi <code>index.html</code>, <code>style.css</code>, <code>logic.js</code>, dan <code>prompt.md</code>. Klik <strong>Zip Website</strong> untuk mengunduh, edit sesukamu, lalu unggah kembali lewat <strong>Unzip Website</strong>.</p>
+      </div>
       <div class="panel">
         <h2>Website Plugin Hub <span id="hub-url" class="muted mono"></span></h2>
         <div class="row">

@@ -1,7 +1,8 @@
 """Klien Plugin Hub: ambil katalog & unduh plugin dari website Plugin Hub.
 
-Website Plugin Hub belum dibuat; halaman ``/hub/`` milik API hanya berisi
-placeholder. Kelas ``PluginMarket`` membaca ``catalog.json`` dari base URL
+Halaman ``/hub/`` bisa diisi website kustom lewat fitur zip/unzip (lihat
+``moon_gift.website``); bila belum diunggah, isinya placeholder. Kelas
+``PluginMarket`` membaca ``catalog.json`` dari base URL
 ``plugin_hub_url`` (bisa diarahkan ke website mana pun yang menyediakan
 katalog dengan format ``{"items": [{"id", "name", "file", ...}]}``), lalu
 mengunduh file plugin ke folder ``plugins/``. URL unduhan dibatasi tetap di

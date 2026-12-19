@@ -29,7 +29,7 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -38,6 +38,7 @@ from moon_gift.errors import MoonGiftError, NotFoundError, RuleError
 from moon_gift.media import audio_media_type
 from moon_gift.models import Rule
 from moon_gift.soundboard import SoundEntry
+from moon_gift.website import PLACEHOLDER_HTML
 
 WEB_DIR = Path(__file__).parent / "web"
 
@@ -499,21 +500,49 @@ def create_app(service: GiftService) -> FastAPI:
         finally:
             unsubscribe()
 
-    # --- Halaman Plugin Hub (placeholder) ----------------------------------
+    # --- Website tampilan (/hub/) & ZIP -------------------------------------
+    @app.get("/api/website", dependencies=protected)
+    async def website_info(): return service.website_info()
+
+    @app.get("/api/website/zip", dependencies=protected)
+    async def website_zip():
+        """Unduh ZIP website: index.html, style.css, logic.js, prompt.md."""
+        data = await asyncio.to_thread(service.website_export_zip)
+        return Response(
+            content=data,
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": 'attachment; filename="moon-gift-website.zip"',
+                "Cache-Control": "no-store",
+            },
+        )
+
+    @app.post("/api/website/unzip", dependencies=protected)
+    async def website_unzip(file: Annotated[UploadFile, File()]):
+        """Ekstrak ZIP website unggahan pengguna ke ``website_dir``."""
+        return await asyncio.to_thread(service.website_import_zip, file.file)
+
     @app.get("/hub")
     async def hub_redirect():
         return RedirectResponse(url="/hub/", status_code=307)
 
-    @app.get("/hub/", response_class=HTMLResponse)
-    async def hub_placeholder():
-        """Website Plugin Hub belum dibuat; tampilkan halaman placeholder."""
-        return HTMLResponse(
-            '<!doctype html><html lang="id"><head><meta charset="utf-8">'
-            "<title>Moon Gift Plugin Hub</title></head>"
-            '<body style="font-family:system-ui,sans-serif;display:grid;'
-            'place-items:center;min-height:100vh;margin:0;background:#0f1117;color:#e6e6e6">'
-            "<p>websitenya belum gw buat</p></body></html>"
-        )
+    @app.get("/hub/")
+    async def hub_index():
+        """Sajikan index.html website kustom, atau placeholder bila belum ada."""
+        target = service.website_file("index.html")
+        if target is None:
+            return HTMLResponse(PLACEHOLDER_HTML)
+        return FileResponse(target, headers={"Cache-Control": "no-store"})
+
+    @app.get("/hub/{asset_path:path}")
+    async def hub_asset(asset_path: str):
+        """Sajikan file statis website kustom (style.css, logic.js, dll)."""
+        if not service.website.ready:
+            raise HTTPException(status_code=404, detail="Not found")
+        target = service.website_file(asset_path)
+        if target is None:
+            raise HTTPException(status_code=404, detail="Not found")
+        return FileResponse(target, headers={"Cache-Control": "no-store"})
 
     # --- File Web UI -------------------------------------------------------
     if WEB_DIR.exists(): app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
