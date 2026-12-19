@@ -30,22 +30,41 @@ def main() -> None:
 
 
     port, service = _free_port(), GiftService()
-    config = uvicorn.Config(create_app(service), host="127.0.0.1", port=port, log_level="warning")
-    thread = threading.Thread(target=uvicorn.Server(config).run, daemon=True)
+    config = uvicorn.Config(
+        create_app(service),
+        host="127.0.0.1",
+        port=port,
+        log_level="warning",
+        timeout_graceful_shutdown=5,
+    )
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, name="moon-gift-api", daemon=True)
     thread.start()
 
     # Tunggu sebentar sampai server siap menerima permintaan.
     for _ in range(100):
-        if uvicorn.Server(config).started:break
+        if server.started: break
         time.sleep(0.05)
 
+    window = None
     try:
-        webview.create_window("Moon Gift", f"http://127.0.0.1:{port}/", width=1100, height=750)
+        window = webview.create_window(
+            "Moon Gift", f"http://127.0.0.1:{port}/", width=1100, height=750
+        )
+
+        def _shutdown_from_ui() -> None:
+            """Hentikan server dan tutup jendela saat /api/shutdown dipanggil."""
+            server.should_exit = True
+            if window is not None:
+                with suppress(Exception):
+                    window.destroy()
+
+        service.add_shutdown_hook(_shutdown_from_ui)
         webview.start()
     finally:
         # Pastikan server dan koneksi RCON ditutup saat jendela ditutup.
-        uvicorn.Server(config).should_exit = True
-        with suppress(Exception):service.rcon.disconnect()
+        server.should_exit = True
+        with suppress(Exception): service.rcon.disconnect()
         thread.join(timeout=5)
 
 

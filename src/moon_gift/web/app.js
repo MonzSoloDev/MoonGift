@@ -55,9 +55,9 @@
   let audioPlayer = null, audioInfo = null, lastPlayId = null;
   let giftOptionsLoaded = false;
   let giftsLoaded = false;
-  let pendingDelete = null;
+  let pendingAction = null;
   let currentTab = "dashboard";
-  let ws = null, wsTimer = null;
+  let ws = null, wsTimer = null, shuttingDown = false;
 
   /* ---------- util: notifikasi, pembungkus aksi tombol, format waktu ---------- */
   function toast(text, kind = "ok") {
@@ -324,10 +324,14 @@
 
   /* ---------- websocket: sambung ulang otomatis & terima event baru ---------- */
   function connectWS() {
+    if (shuttingDown) return;
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/ws/events?token=${encodeURIComponent(TOKEN)}`);
-    ws.onopen = () => { $("conn").classList.add("on"); $("conn").lastElementChild.textContent = "Realtime tersambung"; };
-    ws.onclose = () => { $("conn").classList.remove("on"); $("conn").lastElementChild.textContent = "Menyambungkan ulang…"; wsTimer = setTimeout(connectWS, 3000); };
+    ws.onopen = () => { if (shuttingDown) return; $("conn").classList.add("on"); $("conn").lastElementChild.textContent = "Realtime tersambung"; };
+    ws.onclose = () => {
+      if (shuttingDown) return;
+      $("conn").classList.remove("on"); $("conn").lastElementChild.textContent = "Menyambungkan ulang…"; wsTimer = setTimeout(connectWS, 3000);
+    };
     ws.onmessage = (msg) => {
       let payload; try { payload = JSON.parse(msg.data); } catch { return; }
       if (payload.type === "ping") return;
@@ -363,6 +367,39 @@
       await api("/api/engine/stop", { method: "POST" }); toast("Engine dihentikan"); refreshStatus();
     }));
 
+    /* Dialog konfirmasi dipakai bersama (hapus rule & matikan program). */
+    const openConfirm = ({ title, html, okLabel, onConfirm }) => {
+      $("dlg-title").textContent = title;
+      $("confirm-text").innerHTML = html;
+      $("confirm-ok").textContent = okLabel;
+      pendingAction = onConfirm;
+      $("confirm").hidden = false; $("confirm-cancel").focus();
+    };
+    const closeConfirm = () => { $("confirm").hidden = true; pendingAction = null; };
+    function markShutdown() {
+      shuttingDown = true;
+      if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+      if (ws) { try { ws.close(); } catch {} ws = null; }
+      stopAudio();
+      const conn = $("conn");
+      conn.classList.remove("on");
+      conn.lastElementChild.textContent = "Program dimatikan";
+      $("btn-shutdown").disabled = true;
+      toast("Program dimatikan. Kamu boleh menutup tab ini.");
+    }
+    $("btn-shutdown").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      openConfirm({
+        title: "Matikan program?",
+        html: "Engine TikTok, koneksi RCON, dan server Web UI akan dihentikan. Tutup tab ini setelahnya.",
+        okLabel: "Matikan program",
+        onConfirm: () => run(btn, async () => {
+          await api("/api/shutdown", { method: "POST" });
+          markShutdown();
+        }),
+      });
+    });
+
     $("chips").insertAdjacentHTML("beforeend", VARIABLES.map((v) => `<button type="button" class="chip" data-var="${v}">${v}</button>`).join(""));
     $("chips").addEventListener("click", (e) => {
       const b = e.target.closest("[data-var]"); if (!b) return;
@@ -393,18 +430,23 @@
       if (t) return run(t, async () => { await api(`/api/rules/${t.dataset.toggle}/toggle`, { method: "POST" }); loadRules(); });
       const d = e.target.closest("[data-delete]");
       if (d) {
-        pendingDelete = d.dataset.delete;
-        $("confirm-text").innerHTML = `Rule untuk <strong>${esc(d.dataset.name)}</strong> akan dihapus permanen.`;
-        $("confirm").hidden = false; $("confirm-cancel").focus();
+        const id = d.dataset.delete;
+        openConfirm({
+          title: "Hapus rule ini?",
+          html: `Rule untuk <strong>${esc(d.dataset.name)}</strong> akan dihapus permanen.`,
+          okLabel: "Hapus rule",
+          onConfirm: () => run(null, async () => {
+            await api(`/api/rules/${id}`, { method: "DELETE" }); toast("Rule dihapus"); loadRules();
+          }),
+        });
       }
     });
-    const closeConfirm = () => { $("confirm").hidden = true; pendingDelete = null; };
     $("confirm-cancel").addEventListener("click", closeConfirm);
     $("confirm").addEventListener("click", (e) => { if (e.target === $("confirm")) closeConfirm(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("confirm").hidden) closeConfirm(); });
     $("confirm-ok").addEventListener("click", () => {
-      const id = pendingDelete; closeConfirm();
-      run(null, async () => { await api(`/api/rules/${id}`, { method: "DELETE" }); toast("Rule dihapus"); loadRules(); });
+      const action = pendingAction; closeConfirm();
+      if (action) action();
     });
 
     $("btn-gift-search").addEventListener("click", searchGifts);

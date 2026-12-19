@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import os
-from contextlib import suppress
+import signal
+import threading
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import (
+    BackgroundTasks,
     Depends,
     FastAPI,
     File,
@@ -107,9 +110,34 @@ class PluginHubInstallBody(BaseModel):
     overwrite: bool = False
 
 
+def _signal_shutdown() -> None:
+    """Fallback terakhir: kirim SIGINT ke proses ini (ditangani uvicorn)."""
+    with suppress(Exception):
+        os.kill(os.getpid(), signal.SIGINT)
+
+
+def _schedule_shutdown(service: GiftService) -> None:
+    """Jalankan hook shutdown; bila tidak ada hook, fallback ke SIGINT."""
+    if not service.request_shutdown():
+        timer = threading.Timer(0.2, _signal_shutdown)
+        timer.daemon = True
+        timer.start()
+
+
 def create_app(service: GiftService) -> FastAPI:
     """Rakit aplikasi FastAPI di sekitar ``GiftService`` yang sudah jadi."""
-    app = FastAPI(title="Moon Gift", version="1.0.0")
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Saat uvicorn berhenti (termasuk lewat /api/shutdown), bersihkan
+        # koneksi yang masih hidup di event loop yang sama.
+        yield
+        with suppress(Exception):
+            await service.stop_engine()
+        with suppress(Exception):
+            service.rcon.disconnect()
+
+    app = FastAPI(title="Moon Gift", version="1.0.0", lifespan=lifespan)
     app.state.service = service
 
     # --- Autentikasi opsional ---------------------------------------------
@@ -165,6 +193,16 @@ def create_app(service: GiftService) -> FastAPI:
 
     @app.post("/api/engine/stop", dependencies=protected)
     async def engine_stop(): return {"status": await service.stop_engine()}
+
+    @app.post("/api/shutdown", dependencies=protected)
+    async def shutdown(background_tasks: BackgroundTasks):
+        """Matikan program (engine, RCON, dan server Web/desktop).
+
+        Shutdown dijadwalkan setelah respons terkirim supaya browser masih
+        menerima jawaban ``shutting_down`` sebelum koneksi ditutup.
+        """
+        background_tasks.add_task(_schedule_shutdown, service)
+        return {"status": "shutting_down"}
 
     # --- Settings ----------------------------------------------------------
     @app.get("/api/settings", dependencies=protected)
@@ -502,7 +540,17 @@ def main() -> None:
     settings = service.settings
     host = os.environ.get("MOON_GIFT_HOST", settings.server.web_host)
     port = int(os.environ.get("MOON_GIFT_PORT", settings.server.web_port))
-    uvicorn.run(create_app(service), host=host, port=port, log_level="info")
+    config = uvicorn.Config(
+        create_app(service),
+        host=host,
+        port=port,
+        log_level="info",
+        timeout_graceful_shutdown=5,
+    )
+    server = uvicorn.Server(config)
+    # Endpoint /api/shutdown akan memanggil hook ini untuk menghentikan server.
+    service.add_shutdown_hook(lambda: setattr(server, "should_exit", True))
+    server.run()
 
 
 if __name__ == "__main__":

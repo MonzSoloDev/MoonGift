@@ -112,3 +112,40 @@ def test_auth_token_required(service, monkeypatch):
 def test_unknown_rule_returns_404(client):
     res = client.delete("/api/rules/does-not-exist")
     assert res.status_code == 404
+
+
+def test_shutdown_endpoint_requires_token_and_runs_hooks(service, monkeypatch):
+    monkeypatch.delenv("MOON_GIFT_API_TOKEN", raising=False)
+    service.api_token = "secret-token"
+    called = []
+    service.add_shutdown_hook(lambda: called.append("shutdown"))
+    client = TestClient(create_app(service))
+    assert client.post("/api/shutdown").status_code == 401
+    res = client.post("/api/shutdown", headers={"X-API-Token": "secret-token"})
+    assert res.status_code == 200
+    assert res.json() == {"status": "shutting_down"}
+    assert called == ["shutdown"]
+    assert service.shutdown_requested
+    # Panggilan kedua tetap sukses tetapi hook tidak dijalankan ulang.
+    again = client.post("/api/shutdown", headers={"X-API-Token": "secret-token"})
+    assert again.status_code == 200
+    assert called == ["shutdown"]
+
+
+def test_shutdown_hook_added_late_still_runs(service):
+    calls = []
+    assert service.request_shutdown() is False
+    service.add_shutdown_hook(lambda: calls.append(1))
+    assert calls == [1]
+
+
+def test_shutdown_fallback_signal_without_hook(service, monkeypatch):
+    import threading
+
+    fired = threading.Event()
+    monkeypatch.setattr("moon_gift.api._signal_shutdown", fired.set)
+    client = TestClient(create_app(service))
+    res = client.post("/api/shutdown")
+    assert res.status_code == 200
+    assert res.json() == {"status": "shutting_down"}
+    assert fired.wait(1.5)

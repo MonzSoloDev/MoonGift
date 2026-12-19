@@ -172,6 +172,7 @@ Endpoint utama:
 | GET | `/api/status` | Status engine, RCON, counters |
 | POST | `/api/engine/start` | `{ "username": "..." }` |
 | POST | `/api/engine/stop` | Stop engine |
+| POST | `/api/shutdown` | Matikan program: engine, RCON, dan server Web/desktop (butuh token bila auth aktif) |
 | GET/PUT | `/api/settings` | Settings (password di-mask `***`) |
 | GET | `/api/gifts?search=&limit=` | Cari gift |
 | POST | `/api/gifts/refresh` | Refresh katalog dari TikTok |
@@ -205,6 +206,13 @@ Endpoint utama:
 | GET/POST | `/api/plugins` | List / buat plugin baru (Plugin Maker) |
 | POST | `/api/plugins/{id}/enable|disable|reload` | Kontrol plugin |
 | GET | `/hub`, `/hub/`, `/hub/{asset}` | Website statis Plugin Hub lokal (folder `plugin_hub_site/`) |
+
+**Mematikan program:**
+
+- **Web UI / desktop:** buka Dashboard, klik **Matikan program**, lalu konfirmasi. Engine TikTok dihentikan, koneksi RCON diputus, dan server (jendela desktop ikut tertutup) berhenti. Tab lama boleh ditutup.
+- **Setara lewat API:** `POST /api/shutdown` (sertakan token bila `MOON_GIFT_API_TOKEN` aktif); respons `{"status": "shutting_down"}` dikirim sebelum server berhenti.
+- **CLI / terminal:** tekan **Ctrl+C** pada `giftctl run`, `python start.py`, `start.py --mode engine`, atau `moon-gift-api`. Mode engine dan web menangani SIGINT/SIGTERM untuk memutus koneksi dengan rapi.
+- Jika server dirakit manual tanpa hook shutdown (mis. `create_app` saja), endpoint memakai fallback mengirim `SIGINT` ke proses setelah respons terkirim.
 
 **Auth lokal (disarankan di production):** set env `MOON_GIFT_API_TOKEN=token-panjang-acak`. Semua `/api/*`, `/readyz`, dan WebSocket wajib mengirim token (`X-API-Token`, `Authorization: Bearer`, atau `?token=` untuk WS dan stream audio). Token juga otomatis di-inject ke halaman web yang disajikan server.
 

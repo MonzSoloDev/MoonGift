@@ -8,7 +8,10 @@ yang sama sehingga perilakunya konsisten.
 from __future__ import annotations
 
 import os
+import threading
 from collections import deque
+from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 
 from moon_gift.commands import validate_command
@@ -99,6 +102,47 @@ class GiftService:
         self.api_token: str | None = os.environ.get("MOON_GIFT_API_TOKEN") or None
         self.bus.subscribe(self._capture_log)
         self.plugins.load_all()
+
+        # 5) Hook shutdown: entry point (web/desktop) mendaftarkan cara
+        # menghentikan server di sini; fitur "Matikan program" memanggilnya.
+        self._shutdown_hooks: list[Callable[[], None]] = []
+        self._shutdown_lock = threading.Lock()
+        self._shutdown_requested = False
+
+    def add_shutdown_hook(self, hook: Callable[[], None]) -> None:
+        """Daftarkan fungsi yang dijalankan saat program diminta berhenti.
+
+        Jika shutdown sudah diminta lebih dulu, hook langsung dijalankan agar
+        entry point yang mendaftar terlambat tetap ikut berhenti.
+        """
+        with self._shutdown_lock:
+            self._shutdown_hooks.append(hook)
+            already_requested = self._shutdown_requested
+        if already_requested:
+            with suppress(Exception):
+                hook()
+
+    def request_shutdown(self) -> bool:
+        """Jalankan semua hook shutdown sekali saja (aman dipanggil berulang).
+
+        Mengembalikan ``True`` bila ada minimal satu hook terdaftar; ``False``
+        berarti server dirakit tanpa hook sehingga pemanggil perlu fallback.
+        """
+        with self._shutdown_lock:
+            hooks = list(self._shutdown_hooks)
+            if self._shutdown_requested:
+                return bool(hooks)
+            self._shutdown_requested = True
+        for hook in hooks:
+            # Satu hook gagal tidak boleh menghalangi hook/penutupan lain.
+            with suppress(Exception):
+                hook()
+        return bool(hooks)
+
+    @property
+    def shutdown_requested(self) -> bool:
+        """True setelah ada permintaan shutdown (dipakai test/status)."""
+        return self._shutdown_requested
 
     def _capture_log(self, payload: dict) -> None:
         """Simpan event dari EventBus ke riwayat di memori."""

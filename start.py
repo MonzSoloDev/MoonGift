@@ -34,9 +34,12 @@ from moon_gift.config import ConfigManager, Settings
 from moon_gift.errors import MoonGiftError
 
 
-def _port(value: str):
+def _port(value: str) -> int:
     """Validator argparse untuk nomor port."""
-    return int(value) if not 1 <= int(value) <= 65535 else print("Port harus berangka dari 1 hingga 65535, tidak boleh yang lain.")
+    port = int(value)
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("Port harus berangka dari 1 hingga 65535, tidak boleh yang lain.")
+    return port
     
 
 
@@ -141,7 +144,17 @@ def _run_web(args: argparse.Namespace) -> int:
             daemon=True,
         ).start()
 
-    uvicorn.run(create_app(service), host=host, port=port, log_level="info")
+    config = uvicorn.Config(
+        create_app(service),
+        host=host,
+        port=port,
+        log_level="info",
+        timeout_graceful_shutdown=5,
+    )
+    server = uvicorn.Server(config)
+    # Tombol "Matikan program" di Web UI memanggil /api/shutdown -> hook ini.
+    service.add_shutdown_hook(lambda: setattr(server, "should_exit", True))
+    server.run()
     return 0
 
 
