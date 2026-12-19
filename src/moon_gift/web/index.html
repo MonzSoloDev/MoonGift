@@ -22,6 +22,71 @@
       <div><strong>Moon Gift</strong><span>TikTok → Minecraft</span></div>
     </div>
     <nav id="tabs" aria-label="Menu utama"></nav>
+    <div class="side-api">
+      <div class="side-api-head">
+        <span>Endpoint API</span>
+        <a href="/docs" target="_blank" rel="noopener">Docs ↗</a>
+      </div>
+      <ul class="ep-list" aria-label="Daftar endpoint website dan API">
+        <li class="ep-group">Publik</li>
+        <li><span class="ep m-get">GET</span><code>/</code></li>
+        <li><span class="ep m-get">GET</span><code>/health · /healthz</code></li>
+        <li><span class="ep m-get">GET</span><code>/docs · /redoc · /openapi.json</code></li>
+        <li><span class="ep m-get">GET</span><code>/hub</code></li>
+        <li><span class="ep m-get">GET</span><code>/hub/</code></li>
+        <li class="ep-group">API <span class="ep-note">🔒 bila auth aktif</span></li>
+        <li><span class="ep m-get">GET</span><code>/ready · /readyz</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/status</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/engine/start</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/engine/stop</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/shutdown</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/settings</code></li>
+        <li><span class="ep m-put">PUT</span><code>/api/settings</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/gifts</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/gifts/refresh</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/rules</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/rules</code></li>
+        <li><span class="ep m-put">PUT</span><code>/api/rules/{rule_id}</code></li>
+        <li><span class="ep m-del">DELETE</span><code>/api/rules/{rule_id}</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/rules/{rule_id}/toggle</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/rcon/test</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/simulate</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/livechat</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/livechat</code></li>
+        <li><span class="ep m-del">DELETE</span><code>/api/livechat</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/music/tracks</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/music/tracks</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/music/tracks/upload</code></li>
+        <li><span class="ep m-put">PUT</span><code>/api/music/tracks/{track_id}/audio</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/music/tracks/{track_id}/audio</code></li>
+        <li><span class="ep m-put">PUT</span><code>/api/music/tracks/{track_id}</code></li>
+        <li><span class="ep m-del">DELETE</span><code>/api/music/tracks/{track_id}</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/music/tracks/{track_id}/toggle</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/music/reset</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/music/play</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/music/stop</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/soundboard</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/soundboard</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/soundboard/upload</code></li>
+        <li><span class="ep m-put">PUT</span><code>/api/soundboard/{entry_id}/audio</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/soundboard/{entry_id}/audio</code></li>
+        <li><span class="ep m-put">PUT</span><code>/api/soundboard/{entry_id}</code></li>
+        <li><span class="ep m-del">DELETE</span><code>/api/soundboard/{entry_id}</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/soundboard/{entry_id}/toggle</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/soundboard/{entry_id}/tap</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/soundboard/{entry_id}/play</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/plugins</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/plugins</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/plugins/{plugin_id}/enable</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/plugins/{plugin_id}/disable</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/plugins/{plugin_id}/reload</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/plugin-hub</code></li>
+        <li><span class="ep m-post">POST</span><code>/api/plugin-hub/{plugin_id}/install</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/logs</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/minecraft/players</code></li>
+        <li><span class="ep m-ws">WS</span><code>/ws/events</code></li>
+      </ul>
+    </div>
     <div id="conn" class="conn" role="status"><i></i><span>Menyambungkan ulang…</span></div>
   </aside>
 

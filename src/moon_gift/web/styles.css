@@ -29,7 +29,7 @@ h1, h2, p { margin: 0; }
 
 /* layout */
 .shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
-.side { position: sticky; top: 0; height: 100vh; padding: 1.25rem 0.9rem; display: flex; flex-direction: column; gap: 1.5rem; border-right: 1px solid var(--line); background: rgba(19, 26, 42, 0.6); backdrop-filter: blur(8px); }
+.side { position: sticky; top: 0; height: 100vh; padding: 1.25rem 0.9rem; display: flex; flex-direction: column; gap: 1rem; border-right: 1px solid var(--line); background: rgba(19, 26, 42, 0.6); backdrop-filter: blur(8px); }
 main { padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; max-width: 1120px; width: 100%; }
 .page-head { margin-bottom: 1.5rem; }
 .page-head h1 { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.015em; }
@@ -47,11 +47,29 @@ main { padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; max-width: 1120px; width: 10
 .moon.error { --shade: 8%; background: var(--bad); box-shadow: 0 0 22px #ff7b7b44; }
 
 /* nav */
-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+nav { display: flex; flex-direction: column; gap: 2px; flex: none; }
 nav button { display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.6rem 0.75rem; border: 0; border-radius: var(--r); background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s; }
 nav button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 nav button:hover { background: var(--raised); color: var(--text); }
 nav button.active { background: var(--raised); color: var(--moon); box-shadow: inset 2px 0 0 var(--moon); }
+/* sidebar: daftar endpoint website/API (scroll di dalam sidebar) */
+.side-api { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); padding-top: 0.85rem; }
+.side-api-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0 0.45rem 0.45rem; font-size: 0.78rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; text-transform: uppercase; }
+.side-api-head a { color: var(--blue); font-size: 0.72rem; font-weight: 500; text-decoration: none; text-transform: none; letter-spacing: 0; }
+.side-api-head a:hover { text-decoration: underline; }
+.ep-list { list-style: none; margin: 0; padding: 0 0.25rem 0 0; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.ep-list li { display: flex; align-items: flex-start; gap: 0.35rem; padding: 0.16rem 0.3rem; border-radius: 4px; line-height: 1.25; }
+.ep-list li:not(.ep-group):hover { background: var(--raised); }
+.ep-list li.ep-group { margin-top: 0.45rem; padding: 0.25rem 0.3rem 0.15rem; font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.ep-list li.ep-group:first-child { margin-top: 0; }
+.ep-note { font-weight: 400; text-transform: none; letter-spacing: 0; opacity: 0.8; }
+.ep { flex: none; width: 2.65rem; padding: 0.05rem 0; border-radius: 3px; font: 600 0.56rem/1.35 var(--mono); text-align: center; letter-spacing: 0.02em; background: var(--raised); color: var(--muted); }
+.ep.m-get { color: var(--blue); background: #162140; }
+.ep.m-post { color: var(--ok); background: #12261f; }
+.ep.m-put { color: var(--warn); background: #261f12; }
+.ep.m-del { color: var(--bad); background: #2a1620; }
+.ep.m-ws { color: #c6a8ff; background: #1e1833; }
+.ep-list code { font-size: 0.68rem; color: var(--muted); overflow-wrap: anywhere; word-break: break-word; background: none; border: 0; padding: 0; }
 .conn { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--muted); padding: 0 0.5rem; }
 .conn i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .conn.on i { background: var(--ok); }
@@ -164,7 +182,7 @@ pre.out.error { color: var(--bad); }
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
   .side { position: sticky; top: 0; z-index: 10; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.7rem 1rem; border-right: 0; border-bottom: 1px solid var(--line); }
-  .brand span, .conn { display: none; }
+  .brand span, .conn, .side-api { display: none; }
   nav { flex-direction: row; overflow-x: auto; flex: 1 1 100%; order: 3; gap: 4px; }
   nav button { width: auto; white-space: nowrap; padding: 0.5rem 0.7rem; }
   nav button.active { box-shadow: inset 0 -2px 0 var(--moon); }
