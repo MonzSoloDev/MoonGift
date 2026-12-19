@@ -236,3 +236,62 @@ def test_website_dir_setting_can_change(service, client, tmp_path):
     (other / "index.html").write_text("<h1>Website Lain</h1>", encoding="UTF-8")
     service.update_settings({"website_dir": str(other)})
     assert "Website Lain" in client.get("/hub/").text
+
+
+def test_prompt_get_put_and_included_in_zip(client):
+    initial = client.get("/api/website/prompt")
+    assert initial.status_code == 200
+    assert initial.json()["content"] == STARTER_FILES["prompt.md"]
+
+    content = "# Prompt Baru\nUbah tema jadi biru neon dan tambah kartu harga."
+    saved = client.put("/api/website/prompt", json={"content": content})
+    assert saved.status_code == 200, saved.text
+    assert saved.json() == {"content": content}
+    assert client.get("/api/website/prompt").json()["content"] == content
+    # Menyimpan prompt saja belum mengaktifkan website (index.html belum ada).
+    assert client.get("/api/website").json()["ready"] is False
+    assert "websitenya belum gw buat" in client.get("/hub/").text
+
+    # ZIP yang diunduh memakai isi prompt.md terbaru.
+    exported = client.get("/api/website/zip")
+    with zipfile.ZipFile(io.BytesIO(exported.content)) as zf:
+        assert zf.read("prompt.md").decode() == content
+        assert set(zf.namelist()) == set(WEBSITE_FILES)
+
+    # Setelah ZIP itu di-unzip, prompt tetap sama dan website aktif.
+    uploaded = _upload(client, exported.content)
+    assert uploaded.status_code == 200, uploaded.text
+    assert client.get("/api/website").json()["ready"] is True
+    assert client.get("/api/website/prompt").json()["content"] == content
+    assert "<title>Moon Gift Website</title>" in client.get("/hub/").text
+
+
+def test_prompt_upload_overrides_text_and_rejects_too_long(client, monkeypatch):
+    files = {
+        "index.html": "<h1>Halo</h1>",
+        "style.css": "h1{}",
+        "logic.js": "// js",
+        "prompt.md": "# Dari ZIP\nPrompt ini menimpa isi lama.",
+    }
+    assert _upload(client, _zip_bytes(files)).status_code == 200
+    assert "Dari ZIP" in client.get("/api/website/prompt").json()["content"]
+
+    monkeypatch.setattr(website_module, "MAX_PROMPT_CHARS", 10)
+    too_long = client.put("/api/website/prompt", json={"content": "x" * 11})
+    assert too_long.status_code == 400
+    assert too_long.json()["error"]["code"] == "website_error"
+    assert "terlalu panjang" in too_long.json()["error"]["message"].lower()
+    # Isi lama tidak berubah kalau penyimpanan ditolak.
+    assert "Dari ZIP" in client.get("/api/website/prompt").json()["content"]
+
+
+def test_prompt_endpoints_require_token(service, monkeypatch):
+    monkeypatch.delenv("MOON_GIFT_API_TOKEN", raising=False)
+    service.api_token = "rahasia"
+    tc = TestClient(create_app(service))
+    assert tc.get("/api/website/prompt").status_code == 401
+    assert tc.put("/api/website/prompt", json={"content": "x"}).status_code == 401
+    headers = {"X-API-Token": "rahasia"}
+    assert tc.get("/api/website/prompt", headers=headers).status_code == 200
+    saved = tc.put("/api/website/prompt", headers=headers, json={"content": "# Token"})
+    assert saved.status_code == 200 and saved.json()["content"] == "# Token"

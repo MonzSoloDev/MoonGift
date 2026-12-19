@@ -30,6 +30,7 @@ WEBSITE_FILES = ("index.html", "style.css", "logic.js", "prompt.md")
 MAX_ZIP_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_EXTRACTED_BYTES = 25 * 1024 * 1024  # 25 MB total setelah diekstrak
 MAX_WEBSITE_FILES = 200
+MAX_PROMPT_CHARS = 100_000  # batas panjang isi prompt.md
 CHUNK_SIZE = 64 * 1024
 
 # Ekstensi yang aman untuk website statis (tanpa file eksekusi/server).
@@ -111,6 +112,26 @@ def _safe_parts(name: str) -> list[str]:
     return parts
 
 
+def _atomic_write_text(path: Path, content: str) -> None:
+    """Tulis file teks secara atomic supaya prompt.md tidak rusak setengah jalan."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="UTF-8") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(tmp_name, path)
+    except OSError as exc:
+        with suppress(OSError):
+            os.unlink(tmp_name)
+        raise WebsiteError(f"Gagal menyimpan {path.name}: {exc}") from exc
+    except BaseException:
+        with suppress(OSError):
+            os.unlink(tmp_name)
+        raise
+
+
 def _is_ignored(parts: list[str]) -> bool:
     """Abaikan metadata OS yang sering ikut saat folder di-zip manual."""
     if not parts:
@@ -154,6 +175,27 @@ class WebsiteStore:
             "required_files": list(WEBSITE_FILES),
             "zip_name": "moon-gift-website.zip",
         }
+
+    def read_prompt(self) -> str:
+        """Baca isi prompt.md; kembalikan template awal bila belum ada."""
+        path = self.resolve_file("prompt.md")
+        if path is None:
+            return STARTER_FILES["prompt.md"]
+        try:
+            return path.read_text(encoding="UTF-8")
+        except OSError as exc:
+            raise WebsiteError(f"Gagal membaca prompt.md: {exc}") from exc
+
+    def write_prompt(self, content: str) -> str:
+        """Simpan isi prompt.md (dibuat bila belum ada) secara atomic."""
+        if not isinstance(content, str):
+            raise WebsiteError("Isi prompt.md harus berupa teks")
+        if len(content) > MAX_PROMPT_CHARS:
+            raise WebsiteError(
+                f"Isi prompt.md terlalu panjang (maksimal {MAX_PROMPT_CHARS} karakter)"
+            )
+        _atomic_write_text(self.root / "prompt.md", content)
+        return content
 
     def resolve_file(self, rel_path: str = "") -> Path | None:
         """Cari file website dengan aman; ``None`` jika tidak ada/di luar folder."""

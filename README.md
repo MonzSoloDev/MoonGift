@@ -207,6 +207,7 @@ Endpoint utama:
 | GET | `/api/website` | Status website kustom: ready, daftar file, nama ZIP |
 | GET | `/api/website/zip` | Unduh ZIP website (`index.html`, `style.css`, `logic.js`, `prompt.md`) |
 | POST | `/api/website/unzip` | Unggah & ekstrak ZIP website (multipart: `file`) |
+| GET/PUT | `/api/website/prompt` | Baca / simpan isi `prompt.md` (`{ "content": "..." }`) |
 | GET/POST | `/api/plugins` | List / buat plugin baru (Plugin Maker) |
 | POST | `/api/plugins/{id}/enable|disable|reload` | Kontrol plugin |
 | GET | `/hub`, `/hub/`, `/hub/{asset}` | Website tampilan kustom; placeholder "websitenya belum gw buat" bila belum diunggah |
@@ -233,6 +234,7 @@ Di Web UI tab **Plugin Hub** tersedia panel **Website tampilan**:
 - **Unzip Website** (`POST /api/website/unzip`, multipart `file`) mengekstrak ZIP ke `website_dir` dan langsung menggantikan website lama secara atomic. Refresh `/hub/` untuk melihat hasilnya.
 - ZIP wajib berisi `index.html`; ekstensi yang diizinkan adalah file statis umum (`.html`, `.css`, `.js`, `.json`, `.md`, `.svg`, `.png`, `.jpg`, `.woff2`, audio/video web, dll). Path traversal, symlink, file terenkripsi, ekstensi eksekusi (`.py`, `.sh`, dll), ukuran ZIP > 10 MB, total ekstrak > 25 MB, dan > 200 file ditolak.
 - `GET /api/website` mengembalikan `{"ready", "url", "files", "required_files", "zip_name"}` untuk status website.
+- Di panel yang sama ada **text box isi `prompt.md`** dengan tombol **Simpan prompt.md** (`PUT /api/website/prompt`). Prompt bisa diedit kapan saja, termasuk sebelum website diunggah; isinya langsung dipakai saat ZIP diunduh/diunggah.
 
 Catatan Plugin Hub:
 - `GET /api/plugin-hub` membaca `{plugin_hub_url}/catalog.json`, menandai plugin yang sudah terpasang, dan mengembalikan `download_url` tiap plugin. Selama website kustom belum diunggah, endpoint ini wajar mengembalikan error karena katalog belum tersedia.

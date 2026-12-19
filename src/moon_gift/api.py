@@ -111,6 +111,10 @@ class PluginHubInstallBody(BaseModel):
     overwrite: bool = False
 
 
+class WebsitePromptBody(BaseModel):
+    content: str
+
+
 def _signal_shutdown() -> None:
     """Fallback terakhir: kirim SIGINT ke proses ini (ditangani uvicorn)."""
     with suppress(Exception):
@@ -521,6 +525,17 @@ def create_app(service: GiftService) -> FastAPI:
     async def website_unzip(file: Annotated[UploadFile, File()]):
         """Ekstrak ZIP website unggahan pengguna ke ``website_dir``."""
         return await asyncio.to_thread(service.website_import_zip, file.file)
+
+    @app.get("/api/website/prompt", dependencies=protected)
+    async def website_prompt_get():
+        """Ambil isi prompt.md untuk ditampilkan di text box."""
+        return {"content": service.website_read_prompt()}
+
+    @app.put("/api/website/prompt", dependencies=protected)
+    async def website_prompt_put(body: WebsitePromptBody):
+        """Simpan isi prompt.md dari text box Web UI."""
+        content = await asyncio.to_thread(service.website_write_prompt, body.content)
+        return {"content": content}
 
     @app.get("/hub")
     async def hub_redirect():

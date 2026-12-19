@@ -285,13 +285,14 @@
   async function loadWebsite() {
     if (!$("site-status")) return;
     try {
-      const data = await api("/api/website");
+      const [data, prompt] = await Promise.all([api("/api/website"), api("/api/website/prompt")]);
       if (data.ready) {
         const shown = data.files.slice(0, 8).map(esc).join(", ") + (data.files.length > 8 ? ", …" : "");
         $("site-status").innerHTML = `<span class="pill live">aktif</span> ${esc(data.files.length)} file: <span class="mono">${shown}</span>`;
       } else {
         $("site-status").innerHTML = `<span class="pill dry_run">placeholder</span> Website kustom belum diunggah — <code>/hub/</code> masih menampilkan "websitenya belum gw buat".`;
       }
+      if ($("site-prompt")) $("site-prompt").value = prompt.content || "";
     } catch (e) {
       $("site-status").textContent = `Gagal memuat status website: ${e.message}`;
     }
@@ -641,6 +642,10 @@
     if ($("btn-site-zip")) $("btn-site-zip").addEventListener("click", (e) => run(e.currentTarget, async () => {
       await downloadBlob("/api/website/zip", "moon-gift-website.zip");
       toast("ZIP website diunduh");
+    }));
+    if ($("btn-site-prompt-save")) $("btn-site-prompt-save").addEventListener("click", (e) => run(e.currentTarget, async () => {
+      await api("/api/website/prompt", { method: "PUT", body: JSON.stringify({ content: $("site-prompt").value }) });
+      toast("prompt.md disimpan");
     }));
     if ($("btn-site-unzip")) $("btn-site-unzip").addEventListener("click", () => $("site-zip-file").click());
     if ($("site-zip-file")) $("site-zip-file").addEventListener("change", (e) => {

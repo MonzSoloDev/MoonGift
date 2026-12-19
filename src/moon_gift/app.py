@@ -501,6 +501,14 @@ class GiftService:
         """Path file website aman untuk disajikan di ``/hub/``."""
         return self.website.resolve_file(rel_path)
 
+    def website_read_prompt(self) -> str:
+        """Isi prompt.md untuk text box di Web UI."""
+        return self.website.read_prompt()
+
+    def website_write_prompt(self, content: str) -> str:
+        """Simpan isi prompt.md dari text box di Web UI."""
+        return self.website.write_prompt(content)
+
     def doctor(self) -> dict:
         """Pemeriksaan kesehatan: config, katalog, RCON, rule, engine, plugin."""
         return {

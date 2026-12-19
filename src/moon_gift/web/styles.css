@@ -86,9 +86,10 @@ button.danger { background: transparent; color: var(--bad); border-color: #5a2f3
 button.danger:hover:not(:disabled) { background: #2a1620; border-color: var(--bad); }
 button.danger.solid { background: var(--bad); color: #2a0a0a; border-color: var(--bad); font-weight: 600; }
 button.small { padding: 0.3rem 0.65rem; font-size: 0.85rem; }
-input, select { width: 100%; font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 0.55rem 0.7rem; transition: border-color 0.15s; }
-input:hover, select:hover { border-color: #3b4876; }
-input:focus, select:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px #86a8ff26; }
+input, select, textarea { width: 100%; font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 0.55rem 0.7rem; transition: border-color 0.15s; }
+input:hover, select:hover, textarea:hover { border-color: #3b4876; }
+input:focus, select:focus, textarea:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px #86a8ff26; }
+textarea { resize: vertical; min-height: 110px; font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; }
 input::placeholder { color: #5f6a88; }
 label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; color: var(--muted); }
 .mono, code, pre { font-family: var(--mono); }
@@ -106,6 +107,8 @@ label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem;
 .panel h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.9rem; }
 .panel h2 .h-link { float: right; font-size: 0.78rem; font-weight: 400; color: var(--blue); text-decoration: none; }
 .panel h2 .h-link:hover { text-decoration: underline; }
+.site-prompt { margin-top: 0.9rem; }
+.site-prompt textarea { margin-top: 0.35rem; }
 .panel .muted { margin-top: 0.5rem; }
 .muted { color: var(--muted); font-size: 0.85rem; }
 .empty { color: var(--muted); padding: 1.25rem; text-align: center; }

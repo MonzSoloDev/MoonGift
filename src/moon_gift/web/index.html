@@ -85,6 +85,8 @@
         <li><span class="ep m-get">GET</span><code>/api/website</code></li>
         <li><span class="ep m-get">GET</span><code>/api/website/zip</code></li>
         <li><span class="ep m-post">POST</span><code>/api/website/unzip</code></li>
+        <li><span class="ep m-get">GET</span><code>/api/website/prompt</code></li>
+        <li><span class="ep m-put">PUT</span><code>/api/website/prompt</code></li>
         <li><span class="ep m-get">GET</span><code>/api/logs</code></li>
         <li><span class="ep m-get">GET</span><code>/api/minecraft/players</code></li>
         <li><span class="ep m-ws">WS</span><code>/ws/events</code></li>
@@ -260,6 +262,12 @@
         </div>
         <p id="site-status" class="muted">Memuat status website…</p>
         <p class="muted">ZIP berisi <code>index.html</code>, <code>style.css</code>, <code>logic.js</code>, dan <code>prompt.md</code>. Klik <strong>Zip Website</strong> untuk mengunduh, edit sesukamu, lalu unggah kembali lewat <strong>Unzip Website</strong>.</p>
+        <label class="site-prompt">Isi <code>prompt.md</code>
+          <textarea id="site-prompt" rows="6" spellcheck="false" placeholder="Tulis prompt untuk mengubah tampilan website…"></textarea>
+        </label>
+        <div class="row">
+          <button id="btn-site-prompt-save" class="ghost" type="button">Simpan prompt.md</button>
+        </div>
       </div>
       <div class="panel">
         <h2>Website Plugin Hub <span id="hub-url" class="muted mono"></span></h2>
