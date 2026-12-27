@@ -78,7 +78,8 @@ class RconClient:
         if self.dry_run:
             return self
         try:
-            client = mcrcon.MCRcon(self.host, self.password, port=self.port, timeout=self.timeout).connect()
+            client = mcrcon.MCRcon(self.host, self.password, port=self.port, timeout=self.timeout)
+            client.connect()
             self._client = client
         except Exception as exc:
             self._client = None
