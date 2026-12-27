@@ -1,0 +1,1 @@
+"""Adapter layanan eksternal MoonAPI."""

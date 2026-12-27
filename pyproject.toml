@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moon-gift"
+version = "2.0.0"
+description = "TikTok Live gift to Minecraft command bridge with Web dashboard and REST API."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Moon Gift" }]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "httpx>=0.27",
+    "pydantic>=2.6",
+    "python-multipart>=0.0.9",
+    "mcrcon>=0.7",
+    "TikTokLive>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.4"]
+
+[project.scripts]
+moon-gift-api = "api:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = [
+  "api", "app", "commands", "config", "engine", "errors", "gift_catalog",
+  "livechat", "logging_setup", "media", "models", "music_changer",
+  "rcon_client", "rules", "soundboard", "storage", "website",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+include = ["services*", "web*", "panel*"]
+
+[tool.setuptools.package-data]
+web = ["*"]
+panel = ["*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
