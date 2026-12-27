@@ -9,20 +9,84 @@ RCON adalah protokol TCP khusus admin Minecraft. Modul ini menambahkan:
 
 from __future__ import annotations
 
+import socket
+import struct
 import threading
 import time
 from contextlib import suppress
 from typing import Self
-
-import mcrcon
 
 from config import Settings
 from errors import RconError
 from logging_setup import log_event
 
 
+class _SocketRcon:
+    """Klien RCON berbasis socket murni yang aman di semua thread."""
+
+    _SERVERDATA_EXECCOMMAND = 2
+    _SERVERDATA_AUTH = 3
+
+    def __init__(self, host: str, password: str, port: int = 25575, timeout: float = 5.0):
+        self.host = host
+        self.password = password
+        self.port = port
+        self.timeout = timeout
+        self._sock: socket.socket | None = None
+        self._req_id = 0
+
+    def connect(self) -> None:
+        self._sock = socket.create_connection((self.host, self.port), timeout=self.timeout)
+        self._sock.settimeout(self.timeout)
+        req_id = self._send(self._SERVERDATA_AUTH, self.password)
+        resp_id, resp_type, _ = self._recv()
+        if resp_type == 0:
+            resp_id, _, _ = self._recv()
+        if resp_id == -1 or resp_id != req_id:
+            self.disconnect()
+            raise ConnectionError("Autentikasi RCON ditolak (password salah)")
+
+    def command(self, command: str) -> str:
+        if self._sock is None:
+            raise ConnectionError("RCON belum terhubung")
+        self._send(self._SERVERDATA_EXECCOMMAND, command)
+        _, _, body = self._recv()
+        return body
+
+    def disconnect(self) -> None:
+        sock, self._sock = self._sock, None
+        if sock is not None:
+            with suppress(Exception):
+                sock.close()
+
+    def _send(self, packet_type: int, payload: str) -> int:
+        assert self._sock is not None
+        self._req_id += 1
+        data = payload.encode("utf-8")
+        packet = struct.pack("<ii", self._req_id, packet_type) + data + b"\x00\x00"
+        self._sock.sendall(struct.pack("<i", len(packet)) + packet)
+        return self._req_id
+
+    def _recv_exact(self, n: int) -> bytes:
+        assert self._sock is not None
+        buf = bytearray()
+        while len(buf) < n:
+            chunk = self._sock.recv(n - len(buf))
+            if not chunk:
+                raise ConnectionError("Koneksi RCON ditutup oleh server")
+            buf.extend(chunk)
+        return bytes(buf)
+
+    def _recv(self) -> tuple[int, int, str]:
+        (length,) = struct.unpack("<i", self._recv_exact(4))
+        payload = self._recv_exact(length)
+        req_id, resp_type = struct.unpack("<ii", payload[:8])
+        body = payload[8:-2].decode("utf-8", errors="replace")
+        return req_id, resp_type, body
+
+
 class RconClient:
-    """Pembungkus ``mcrcon.MCRcon`` yang aman dipakai berulang kali."""
+    """Pembungkus klien RCON yang aman dipakai berulang kali di semua thread."""
 
     def __init__(
         self,
@@ -44,7 +108,7 @@ class RconClient:
         self.retries = max(0, retries)
         self.backoff_base = backoff_base
         self.logger = logger
-        self._client: mcrcon.MCRcon | None = None
+        self._client: _SocketRcon | None = None
         self._lock = threading.Lock()
         self._sleep = time.sleep  # mudah diganti di test agar tidak menunggu lama
 
@@ -78,7 +142,7 @@ class RconClient:
         if self.dry_run:
             return self
         try:
-            client = mcrcon.MCRcon(self.host, self.password, port=self.port, timeout=self.timeout)
+            client = _SocketRcon(self.host, self.password, port=self.port, timeout=self.timeout)
             client.connect()
             self._client = client
         except Exception as exc:
