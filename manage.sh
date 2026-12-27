@@ -138,9 +138,22 @@ uninstall_program() {
 update_program() {
   info "Memperbarui program..."
   if [[ -d "$ROOT/.git" ]] && command -v git >/dev/null 2>&1; then
-    info "Menjalankan git pull --ff-only..."
-    if ! git -C "$ROOT" pull --ff-only; then
-      warn "git pull gagal/dilewati (mungkin ada perubahan lokal). Melanjutkan update dependency."
+    info "Mengambil update terbaru dari remote..."
+    if git -C "$ROOT" fetch --prune; then
+      if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+        warn "Ada perubahan lokal; menyimpan sementara (git stash)..."
+        git -C "$ROOT" stash push -u -m "auto-stash sebelum update $(date +%Y%m%d-%H%M%S)" >/dev/null || true
+      fi
+      info "Menjalankan git pull --ff-only..."
+      if ! git -C "$ROOT" pull --ff-only; then
+        warn "Fast-forward gagal; mencoba git pull --rebase..."
+        if ! git -C "$ROOT" pull --rebase; then
+          err "git pull gagal. Periksa konflik git secara manual."
+          return 1
+        fi
+      fi
+    else
+      warn "git fetch gagal (periksa koneksi/remote). Melanjutkan update dependency."
     fi
   else
     warn "Folder .git tidak ditemukan; lewati git pull."
