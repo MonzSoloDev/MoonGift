@@ -29,7 +29,7 @@ class RconClient:
         host: str = "127.0.0.1",
         port: int = 25575,
         password: str = "123",
-        timeout: float = 5.0,
+        timeout: int = 5,
         dry_run: bool = False,
         retries: int = 2,
         backoff_base: float = 0.5,
