@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from pathlib import Path
@@ -207,7 +208,10 @@ class RuleEngine:
                 break  # terlalu banyak command dalam waktu singkat
             with self._lock:
                 self._cooldowns[rule.id] = now
-            commands.append(command)
+            if re.search(r"\bsummon\b", command, re.IGNORECASE):
+                commands.extend([command] * rule.multiplier)
+            else:
+                commands.append(command)
 
         return commands
 
